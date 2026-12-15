@@ -14,7 +14,7 @@ const USAGE = `usage:
   plainscore abc <file> [--piece id] [--variant v]
   plainscore midi <file> [--piece id] [--variant v] [--seed n] [--passes n] [--perform] -o out.mid
   plainscore legend
-  plainscore render | mixer …    with plainscore-render installed`
+  plainscore render | mixer | sounds …    with plainscore-render installed`
 
 const RENDERER = 'plainscore-render/node'
 
@@ -29,7 +29,7 @@ const forward = async (args: string[]) => {
 }
 
 const main = async () => {
-  if (process.argv[2] === 'render' || process.argv[2] === 'mixer') return forward(process.argv.slice(2))
+  if (['render', 'mixer', 'sounds'].includes(process.argv[2])) return forward(process.argv.slice(2))
   const { positionals, values } = parseArgs({
     allowPositionals: true,
     options: {

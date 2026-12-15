@@ -25,6 +25,7 @@ export type Action =
   | { type: 'edit'; edits: Edits }
   | { type: 'measured'; report: Report; curve: Curve; edits: Edits }
   | { type: 'written'; state: MixerState }
+  | { type: 'resounded'; state: MixerState }
   | { type: 'writeFailed'; error: string }
   | { type: 'select'; index: number }
   | { type: 'status'; status: string | null }
@@ -63,6 +64,8 @@ export const reduce = (m: Model, a: Action): Model => {
       return settle({ ...m, view: viewOf(a.report), curve: a.curve, measured: structuredClone(a.edits) }, m.edits ?? a.edits)
     case 'written':
       return { ...reduce(m, { type: 'loaded', state: a.state }), writeError: null }
+    case 'resounded':
+      return settle({ ...m, state: a.state, view: viewOf(a.state.report), curve: a.state.curve, measured: structuredClone(a.state.edits) }, m.edits ?? structuredClone(a.state.edits))
     case 'writeFailed':
       return { ...m, writeError: a.error }
     case 'select':

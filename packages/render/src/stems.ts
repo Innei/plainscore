@@ -36,7 +36,7 @@ export const timeline = (r: Pick<Rendering, 'clock'>) => {
   }
 }
 
-export const renderStems = async (r: Rendering, sounds: Sounds, rate: number) => {
+export const renderStems = async (r: Rendering, sounds: Sounds, rate: number, only?: Set<string>) => {
   const at = timeline(r)
   const seconds = at(r.bars * BAR) + TAIL
   const frames = Math.ceil(seconds * rate)
@@ -56,7 +56,7 @@ export const renderStems = async (r: Rendering, sounds: Sounds, rate: number) =>
   }
   const stems: Stem[] = []
   for (const { voices, ...stem } of groups.values()) {
-    if (!stem.events.length) continue
+    if (!stem.events.length || (only && !only.has(stem.target))) continue
     const channels = [new Float32Array(frames), new Float32Array(frames)]
     for (const events of voices.values()) {
       const { inst, articulation } = events[0]

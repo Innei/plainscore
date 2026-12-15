@@ -15,7 +15,7 @@ export interface SessionOptions {
   name: string
   piece: string
   variant: string | null
-  sounds: Sounds
+  sounds: Sounds | ((r: Rendering) => Promise<Sounds>)
   onProgress?: (progress: SessionProgress) => void
 }
 
@@ -53,11 +53,13 @@ interface Loaded {
 }
 
 export const createSession = async (options: SessionOptions) => {
-  const { name, piece, variant, sounds } = options
+  const { name, piece, variant } = options
+  const soundsFor = (r: Rendering) => (typeof options.sounds === 'function' ? options.sounds(r) : Promise.resolve(options.sounds))
 
   const load = async (text: string, version: number, keepStems?: Stem[]): Promise<Loaded> => {
     const score = checkScore(text, name)
     const rendering = renderOf(score, piece, variant)
+    const sounds = await soundsFor(rendering)
     if (!keepStems) options.onProgress?.({ stage: 'rendering' })
     const stems = keepStems ?? (await renderStems(rendering, sounds, RATE)).stems
     const credit = await credits(rendering, sounds)
@@ -136,6 +138,13 @@ export const createSession = async (options: SessionOptions) => {
     },
     async apply(text: string, keepStems: boolean) {
       state = await load(text, state.version + 1, keepStems ? state.stems : undefined)
+    },
+    async resound(targets: string[]) {
+      const sounds = await soundsFor(state.rendering)
+      options.onProgress?.({ stage: 'rendering' })
+      const fresh = (await renderStems(state.rendering, sounds, RATE, new Set(targets))).stems
+      const stems = state.stems.map((s) => fresh.find((f) => f.target === s.target) ?? s)
+      state = await load(state.text, state.version + 1, stems)
     },
   }
 }

@@ -65,6 +65,7 @@ piece song  Evening Song
 - [plainscore](https://raw.githubusercontent.com/Innei/plainscore/main/src/index.ts): `parseScore`, `render`, `checkScore`, `layout`, `seeded`
 - [plainscore/abc](https://raw.githubusercontent.com/Innei/plainscore/main/src/abc/index.ts): `toAbc(rendering)`, ABC for abcjs 6
 - [plainscore/midi](https://raw.githubusercontent.com/Innei/plainscore/main/src/midi.ts): `toMidi(rendering)`, SMF type 1, 480 PPQ, pedal as CC64
+- [plainscore-render](https://raw.githubusercontent.com/Innei/plainscore/main/packages/render/README.md): `npx plainscore-render render song.score -o song.mp3` (or `.wav`, `.flac`, `.mid`), the `mixer` page, and presets that pick each instrument's sound from a soundfont
 - [plainscore/legend](https://raw.githubusercontent.com/Innei/plainscore/main/src/legend.ts): `LEGEND`
 
 ## Optional

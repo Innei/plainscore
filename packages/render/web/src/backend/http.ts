@@ -1,4 +1,4 @@
-import type { MixerState } from '../lib/types.ts'
+import type { MixerState, SoundfontInfo } from '../lib/types.ts'
 import type { BackendEvent, Measured, MixerBackend } from './types.ts'
 
 export const createHttpBackend = (base = ''): MixerBackend => {
@@ -15,6 +15,8 @@ export const createHttpBackend = (base = ''): MixerBackend => {
     measure: (edits) => call<Measured>('/api/measure', { edits }),
     save: (edits, version) => call<MixerState>('/api/write', { edits, version }),
     exportAudio: (edits, formats) => call<Measured & { files: string[] }>('/api/export', { edits, formats }),
+    soundfonts: () => call<SoundfontInfo[]>('/api/soundfonts'),
+    setSound: (key, choice) => call<MixerState>('/api/sound', { key, choice }),
     stemAudio: async (index, ctx) => ctx.decodeAudioData(await (await fetch(`${base}/stems/${index}.wav`)).arrayBuffer()),
     onEvent(listener) {
       const events = new EventSource(`${base}/api/events`)

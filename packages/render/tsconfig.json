@@ -2,7 +2,7 @@
   "extends": "../../tsconfig.json",
   "compilerOptions": {
     "lib": ["ES2023", "DOM"],
-    "paths": { "plainscore": ["../../src/index.ts"] }
+    "paths": { "plainscore": ["../../src/index.ts"], "plainscore/midi": ["../../src/midi.ts"] }
   },
   "include": ["src", "test"]
 }

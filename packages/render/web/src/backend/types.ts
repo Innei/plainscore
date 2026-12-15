@@ -1,4 +1,4 @@
-import type { Curve, Edits, MixerState, Report } from '../lib/types.ts'
+import type { Curve, Edits, MixerState, Report, SoundChoice, SoundfontInfo } from '../lib/types.ts'
 
 export interface Capabilities {
   formats: string[]
@@ -22,4 +22,6 @@ export interface MixerBackend {
   exportAudio(edits: Edits, formats: string[]): Promise<Measured & { files: string[] }>
   stemAudio(index: number, ctx: BaseAudioContext): Promise<AudioBuffer>
   onEvent(listener: (event: BackendEvent) => void): () => void
+  soundfonts?(): Promise<SoundfontInfo[]>
+  setSound?(key: string, choice: SoundChoice | null): Promise<MixerState>
 }

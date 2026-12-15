@@ -1,5 +1,6 @@
 import { clock, fmt, signed } from '../lib/format.ts'
 import type { Mixer } from '../useMixer.ts'
+import { soundsOf } from '../lib/sounds.ts'
 import { LoudnessMap, Playhead } from './LoudnessMap.tsx'
 import { Strip } from './Strip.tsx'
 
@@ -75,7 +76,7 @@ export const Board = ({ m, length, openStrip, onOpenStrip }: { m: Mixer; length:
           const stem = state.stems.find((s) => s.target === lane.target)
           const open = openStrip === lane.target
           return (
-            <div key={lane.target} style={{ display: 'contents' }}>
+            <div key={lane.target} style={{ display: 'contents', '--sounds': soundsOf(state, lane.target).length } as React.CSSProperties}>
               {stem ? <Strip m={m} stem={stem} open={open} onToggle={() => onOpenStrip(open ? null : lane.target)} /> : <div className="strip">{lane.target}</div>}
               <div className={`row${open ? ' open' : ''}`}>
                 {lane.spans.map(([a, b]) => (

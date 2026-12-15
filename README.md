@@ -72,7 +72,7 @@ piece song  Evening Song
 
 - [bgm.score](examples/bgm.score): two pieces with variants, loop, ad lib. and mix
 - [road.score](examples/road.score): a full single for piano, harp and strings
-- [ma.score](examples/ma.score): 間 Ma, a piano single in D with strings and harp, mixed and mastered in the score; `npx plainscore-render render examples/ma.score --sounds packages/render/sounds/sounds.json -o examples/out/ma`
+- [ma.score](examples/ma.score): 間 Ma, a piano single in D with strings and harp, mixed and mastered in the score; `npx plainscore-render render examples/ma.score -o examples/out/ma.mp3`
 
 ## API
 

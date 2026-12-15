@@ -1,4 +1,5 @@
 export { USAGE, main, sectionTable } from './cli.ts'
 export { encodeWith } from './encode.ts'
-export { decodeAudio, loadSounds } from './sounds.ts'
+export { bindPreset, type PresetBinding, type SoundInfo, type SoundfontInfo } from './presetBinding.ts'
+export { type LoadedPreset, type Preset, type SoundChoice, builtinPresets, cacheDir, fetchSoundfont, listPrograms, planSounds, presetSounds, readPreset } from './presets.ts'
 export { lineDiff, startMixer } from './mixer.ts'

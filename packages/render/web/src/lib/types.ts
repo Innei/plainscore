@@ -38,6 +38,31 @@ export interface Lane {
   spans: [number, number][]
 }
 
+export interface SoundInfo {
+  key: string
+  inst: string
+  family: string
+  soundfont: string
+  bank: number
+  program: number
+  name: string | null
+  from: 'preset' | 'gm'
+  targets: string[]
+}
+
+export interface SoundChoice {
+  soundfont: string
+  bank?: number
+  program: number
+}
+
+export interface SoundfontInfo {
+  id: string
+  credit: string | null
+  downloaded: boolean
+  programs: { bank: number; program: number; name: string }[]
+}
+
 export interface MixerState {
   file: string
   version: number
@@ -55,6 +80,8 @@ export interface MixerState {
   curve: Curve
   lanes: Lane[]
   text: string
+  sounds?: SoundInfo[]
+  preset?: { name: string; file: string }
 }
 
 export interface View {

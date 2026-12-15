@@ -3,13 +3,10 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { decodeWav, encodeWav } from '../src/dsp/wav.ts'
+import { BasicSoundBank } from 'spessasynth_core'
+import { decodeWav } from '../src/dsp/wav.ts'
 import { main } from '../src/node/cli.ts'
 import { encodeWith } from '../src/node/encode.ts'
-import { loadSounds } from '../src/node/sounds.ts'
-
-const rate = 48000
-const sine = (freq: number, fileRate = rate) => Float32Array.from({ length: fileRate * 3 }, (_, i) => 0.4 * Math.sin((2 * Math.PI * freq * i) / fileRate))
 
 const SCORE = `score 0.3
 title  Little
@@ -32,49 +29,25 @@ piece t  Little Piece
 
 const setup = () => {
   const dir = mkdtempSync(join(tmpdir(), 'plainscore-render-'))
-  writeFileSync(join(dir, 'piano.wav'), encodeWav([sine(261.6255653), sine(261.6255653)], rate, 24))
-  writeFileSync(join(dir, 'sprites.json'), JSON.stringify({ piano: { C4: [0, 3] } }))
-  writeFileSync(join(dir, 'sounds.json'), JSON.stringify({ piano: { samples: './piano.wav', sprite: './sprites.json#piano', release: 0.5, credit: 'sine by test' } }))
+  writeFileSync(join(dir, 'sample.sf2'), new Uint8Array(BasicSoundBank.getSampleSoundBankFile()))
+  writeFileSync(join(dir, 'preset.json'), JSON.stringify({ soundfonts: { sample: { path: './sample.sf2', credit: 'saw by test' } } }))
   writeFileSync(join(dir, 'little.score'), SCORE)
   return dir
 }
-
-describe('loadSounds', () => {
-  it('resolves paths next to the json and sprites by key', async () => {
-    const dir = setup()
-    const sounds = await loadSounds(join(dir, 'sounds.json'))
-    expect(sounds.piano).toMatchObject({ rate, sprite: { C4: [0, 3] }, release: 0.5, credit: 'sine by test' })
-    expect('samples' in sounds.piano && sounds.piano.samples.length).toBe(2)
-  })
-
-  it('shares one buffer for a soundfont used twice', async () => {
-    const dir = setup()
-    writeFileSync(join(dir, 'tiny.sf2'), new Uint8Array([1, 2, 3]))
-    writeFileSync(join(dir, 'two.json'), JSON.stringify({ a: { soundfont: './tiny.sf2', preset: 0 }, b: { soundfont: './tiny.sf2', preset: 48 } }))
-    const sounds = await loadSounds(join(dir, 'two.json'))
-    expect('soundfont' in sounds.a && 'soundfont' in sounds.b && sounds.a.soundfont === sounds.b.soundfont).toBe(true)
-  })
-
-  it('names a missing file', async () => {
-    const dir = setup()
-    writeFileSync(join(dir, 'bad.json'), JSON.stringify({ piano: { soundfont: './nope.sf3' } }))
-    await expect(loadSounds(join(dir, 'bad.json'))).rejects.toThrow('nope.sf3')
-  })
-})
 
 describe('plainscore render', () => {
   it('writes a 48 kHz 24-bit WAV, the report and the section table', async () => {
     const dir = setup()
     const out = join(dir, 'out', 'little')
     const log: string[] = []
-    await main(['render', join(dir, 'little.score'), '--sounds', join(dir, 'sounds.json'), '-o', out, '--stems'], (s) => log.push(s))
+    await main(['render', join(dir, 'little.score'), '--preset', join(dir, 'preset.json'), '-o', out, '--stems'], (s) => log.push(s))
     const wav = readFileSync(`${out}.wav`)
     expect(wav.readUInt16LE(34)).toBe(24)
     const { rate: r, channels } = decodeWav(new Uint8Array(wav))
     expect([r, channels.length]).toEqual([48000, 2])
     const report = JSON.parse(readFileSync(`${out}.report.json`, 'utf8'))
     expect(report.sections.map((s: { mark: string }) => s.mark)).toEqual(['A', 'B'])
-    expect(report.credits).toEqual([{ sound: 'piano', credit: 'sine by test' }])
+    expect(report.credits).toEqual([{ sound: 'piano', credit: 'saw by test' }])
     const sections = JSON.parse(readFileSync(`${out}.sections.json`, 'utf8'))
     expect(sections.sections[1]).toMatchObject({ mark: 'B', bar: 1, start: expect.closeTo(2, 0) })
     expect(existsSync(join(`${out}.stems`, 'piano.wav'))).toBe(true)
@@ -84,10 +57,27 @@ describe('plainscore render', () => {
   it('encodes an MP3 with the title and author', async () => {
     const dir = setup()
     const out = join(dir, 'little')
-    await main(['render', join(dir, 'little.score'), '--sounds', join(dir, 'sounds.json'), '-o', out, '--mp3', '--flac'], () => {})
+    await main(['render', join(dir, 'little.score'), '--preset', join(dir, 'preset.json'), '-o', out, '--mp3', '--flac'], () => {})
     const tags = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format_tags=title,artist', '-of', 'json', `${out}.mp3`], { encoding: 'utf8' })
     expect(JSON.parse(tags).format.tags).toMatchObject({ title: 'Little', artist: 'Tester' })
     expect(existsSync(`${out}.flac`)).toBe(true)
+  })
+
+  it('takes the format from -o, and writes only that file and the report', async () => {
+    const dir = setup()
+    await main(['render', join(dir, 'little.score'), '--preset', join(dir, 'preset.json'), '-o', join(dir, 'little.mp3')], () => {})
+    expect(readFileSync(join(dir, 'little.mp3')).subarray(0, 3).toString()).toBe('ID3')
+    expect(existsSync(join(dir, 'little.wav'))).toBe(false)
+    expect(existsSync(join(dir, 'little.report.json'))).toBe(true)
+    await expect(main(['render', join(dir, 'little.score'), '-o', join(dir, 'little.ogg')], () => {})).rejects.toThrow('write .mid, .wav, .flac or .mp3')
+  })
+
+  it('writes MIDI without reading any preset', async () => {
+    const dir = setup()
+    const log: string[] = []
+    await main(['render', join(dir, 'little.score'), '--preset', join(dir, 'missing.json'), '-o', join(dir, 'little.mid')], (s) => log.push(s))
+    expect(readFileSync(join(dir, 'little.mid')).subarray(0, 4).toString()).toBe('MThd')
+    expect(log).toEqual([`wrote ${join(dir, 'little.mid')}`])
   })
 
   it('asks for ffmpeg when it is not on the PATH', () => {
@@ -102,7 +92,20 @@ describe('plainscore render', () => {
 
   it('explains its usage', async () => {
     await expect(main(['render'], () => {})).rejects.toThrow('usage')
-    await expect(main(['render', 'x.score'], () => {})).rejects.toThrow('--sounds')
+    const dir = setup()
+    await expect(main(['render', join(dir, 'little.score')], () => {})).rejects.toThrow('render needs -o out.mp3')
+  })
+})
+
+describe('plainscore sounds', () => {
+  it('lists the programs of a soundfont and the sound each instrument gets', async () => {
+    const dir = setup()
+    const log: string[] = []
+    await main(['sounds', 'programs', 'sample', '--preset', join(dir, 'preset.json')], (s) => log.push(s))
+    expect(log).toEqual(['  0:0    Saw Wave'])
+    log.length = 0
+    await main(['sounds', join(dir, 'little.score'), '--preset', join(dir, 'preset.json')], (s) => log.push(s))
+    expect(log.at(-1)).toBe('  piano            sample 0:0 Saw Wave  (General MIDI for piano)')
   })
 })
 

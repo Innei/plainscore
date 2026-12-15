@@ -74,6 +74,18 @@ describe('mixer store', () => {
     expect('tab' in m).toBe(false)
   })
 
+  it('keeps unwritten edits when a sound is switched', () => {
+    const e = baseEdits()
+    e.loudness.A = -15
+    const s = baseState()
+    const next = { ...s, version: 2, report: { ...s.report, credits: [{ sound: 'piano', credit: 'other' }] } }
+    const m = reduce(reduce(loaded(), { type: 'edit', edits: e }), { type: 'resounded', state: next })
+    expect(m.state!.version).toBe(2)
+    expect(m.edits!.loudness.A).toBe(-15)
+    expect(m.view!.report.credits).toEqual([{ sound: 'piano', credit: 'other' }])
+    expect(m.stale).toBe(true)
+  })
+
   it('keeps edits when a write fails', () => {
     const e = baseEdits()
     e.loudness.A = -15

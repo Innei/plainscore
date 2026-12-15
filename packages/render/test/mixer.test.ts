@@ -3,7 +3,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parseScore, readEdits, render } from 'plainscore'
 import { afterEach, describe, expect, it } from 'vitest'
+import { BasicSoundBank } from 'spessasynth_core'
 import { lineDiff, startMixer } from '../src/node/mixer.ts'
+import { bindPreset } from '../src/node/presetBinding.ts'
+import { readPreset } from '../src/node/presets.ts'
 import type { Sounds } from '../src/sources/types.ts'
 
 const rate = 48000
@@ -160,5 +163,34 @@ describe('mixer server', () => {
     expect(json.files).toEqual([join(dir, 'out', 'little.wav')])
     expect(readFileSync(json.files[0]).subarray(0, 4).toString()).toBe('RIFF')
     expect(json.curve.values.length).toBeGreaterThan(0)
+  })
+})
+
+describe('mixer with a preset', () => {
+  it('describes each sound, lists programs, and switches one into the preset file', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'plainscore-mixer-'))
+    const file = join(dir, 'little.score')
+    writeFileSync(file, SCORE)
+    writeFileSync(join(dir, 'sample.sf2'), new Uint8Array(BasicSoundBank.getSampleSoundBankFile()))
+    writeFileSync(join(dir, 'shared.json'), JSON.stringify({ name: 'shared', soundfonts: { sample: { path: './sample.sf2' } } }))
+    const loaded = await readPreset(join(dir, 'shared.json'))
+    const binding = bindPreset({ ...loaded, file: null }, { score: file })
+    const mixer = await startMixer({ file, sounds: binding.sounds, preset: binding, piece: 't', variant: null, port: 0, out: join(dir, 'out', 'little'), open: false })
+    close = mixer.close
+    const state = await (await fetch(`${mixer.url}/api/state`)).json()
+    expect(state.preset).toEqual({ name: 'shared', file: join(dir, 'little.preset.json') })
+    expect(state.sounds.map((s: { key: string; program: number; from: string; targets: string[] }) => [s.key, s.program, s.from, s.targets])).toEqual([
+      ['piano', 0, 'gm', ['tune']],
+      ['harp', 46, 'gm', ['harp']],
+    ])
+    const fonts = await (await fetch(`${mixer.url}/api/soundfonts`)).json()
+    expect(fonts).toEqual([{ id: 'sample', credit: null, downloaded: true, programs: [{ bank: 0, program: 0, name: 'Saw Wave' }] }])
+    const res = await fetch(`${mixer.url}/api/sound`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: 'harp', choice: { soundfont: 'sample', program: 0 } }) })
+    const next = await res.json()
+    expect(res.status).toBe(200)
+    expect(next.version).toBe(state.version + 1)
+    expect(next.sounds.find((s: { key: string }) => s.key === 'harp')).toMatchObject({ program: 0, name: 'Saw Wave', from: 'preset' })
+    expect(JSON.parse(readFileSync(join(dir, 'little.preset.json'), 'utf8')).sounds).toEqual({ harp: { soundfont: 'sample', program: 0 } })
+    expect(readFileSync(file, 'utf8')).toBe(SCORE)
   })
 })

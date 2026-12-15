@@ -1,6 +1,6 @@
 {
   "name": "plainscore-render",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Render a plainscore .score to a mastered WAV: stems, mix, space, section loudness and a true-peak limiter, the same in Node and the browser.",
   "license": "MIT",
   "repository": {
@@ -22,7 +22,8 @@
   },
   "files": [
     "dist",
-    "mixer"
+    "mixer",
+    "presets"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json && vite build --config web/vite.config.ts",

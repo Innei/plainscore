@@ -4,16 +4,18 @@ import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { type IncomingMessage, type ServerResponse, createServer } from 'node:http'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { rewriteScore } from 'plainscore'
+import { type Rendering, rewriteScore } from 'plainscore'
 import { encodeWav } from '../dsp/wav.ts'
 import { RATE } from '../offline.ts'
 import { createSession } from '../session.ts'
 import type { Sounds } from '../sources/types.ts'
+import type { PresetBinding } from './presetBinding.ts'
 import { encodeWith } from './encode.ts'
 
 export interface MixerOptions {
   file: string
-  sounds: Sounds
+  sounds: Sounds | ((r: Rendering) => Promise<Sounds>)
+  preset?: PresetBinding
   piece: string
   variant: string | null
   port?: number
@@ -78,7 +80,7 @@ export const startMixer = async (options: MixerOptions) => {
     for (const res of listeners) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
   }
 
-  const describe = () => ({ file, ...session.describe() })
+  const describe = async () => ({ file, ...session.describe(), ...(options.preset ? await options.preset.describe(session.rendering) : {}) })
 
   let watcher: FSWatcher | null = null
   let timer: ReturnType<typeof setTimeout> | null = null
@@ -100,7 +102,16 @@ export const startMixer = async (options: MixerOptions) => {
   })
 
   const routes: Record<string, (req: IncomingMessage, res: ServerResponse) => Promise<void>> = {
-    'GET /api/state': async (_, res) => send(res, 200, describe()),
+    'GET /api/state': async (_, res) => send(res, 200, await describe()),
+    'GET /api/soundfonts': async (_, res) => send(res, 200, options.preset ? await options.preset.soundfonts() : []),
+    'POST /api/sound': async (req, res) => {
+      if (!options.preset) return send(res, 404, { error: 'this mixer has no preset' })
+      const { key, choice } = await body(req)
+      const targets = await options.preset.choose(session.rendering, key, choice ?? null)
+      await session.resound(targets)
+      wavs = new Map()
+      send(res, 200, await describe())
+    },
     'POST /api/measure': async (req, res) => {
       const { edits } = await body(req)
       send(res, 200, session.measure(edits))
@@ -117,7 +128,7 @@ export const startMixer = async (options: MixerOptions) => {
       await writeFile(file, text)
       await session.apply(text, true)
       wavs = new Map()
-      send(res, 200, describe())
+      send(res, 200, await describe())
     },
     'POST /api/export': async (req, res) => {
       const { edits, formats = ['wav'] } = await body(req)

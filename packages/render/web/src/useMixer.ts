@@ -4,7 +4,7 @@ import { type MeasureState, createAutoMeasure } from './lib/autoMeasure.ts'
 import { revertChange } from './lib/changes.ts'
 import { resolveMix } from './lib/mix.ts'
 import { scoreRail } from './lib/scoreRail.ts'
-import type { Curve, Edits, MixerState, Report } from './lib/types.ts'
+import type { Curve, Edits, MixerState, Report, SoundChoice, SoundfontInfo } from './lib/types.ts'
 import { type Player, createPlayer } from './player.ts'
 import { initial, reduce } from './store.ts'
 
@@ -17,6 +17,8 @@ export const useMixer = (backend: MixerBackend) => {
   const [measureState, setMeasureState] = useState<MeasureState>('measured')
   const [writing, setWriting] = useState(false)
   const [exported, setExported] = useState<string | null>(null)
+  const [fonts, setFonts] = useState<SoundfontInfo[]>([])
+  const [resounding, setResounding] = useState<string | null>(null)
   const onChange = useCallback(() => setTick((n) => n + 1), [])
 
   useEffect(() => {
@@ -39,10 +41,14 @@ export const useMixer = (backend: MixerBackend) => {
     })
     return () => {
       alive = false
+      void (player.current ?? made)?.dispose()
       player.current = null
-      void made?.dispose()
     }
   }, [onChange])
+
+  useEffect(() => {
+    backend.soundfonts?.().then(setFonts, () => {})
+  }, [backend])
 
   useEffect(
     () =>
@@ -134,6 +140,33 @@ export const useMixer = (backend: MixerBackend) => {
     [backend, m.edits],
   )
 
+  const setSound = useCallback(
+    async (key: string, choice: SoundChoice | null) => {
+      if (!backend.setSound || !m.edits || !m.view) return
+      const edits = m.edits
+      setResounding(key)
+      try {
+        const state = await backend.setSound(key, choice)
+        const old = player.current
+        const at = old?.position() ?? 0
+        const wasPlaying = old?.isPlaying() ?? false
+        const made = await createPlayer(state, settingsOf(state, edits, m.view.gain), onChange, backend)
+        await old?.dispose()
+        player.current = made
+        made.setComp(m.view.comp)
+        made.seek(at)
+        dispatch({ type: 'resounded', state })
+        if (dirty && backend.capabilities.autoMeasure) auto.current?.now(edits)
+        if (wasPlaying) void made.play()
+      } catch (error) {
+        dispatch({ type: 'banner', banner: { text: (error as Error).message } })
+      } finally {
+        setResounding(null)
+      }
+    },
+    [backend, m.edits, m.view, dirty, onChange],
+  )
+
   const revert = useCallback((id: string) => m.state && m.edits && edit(revertChange(m.state, m.edits, id)), [m.state, m.edits, edit])
   const revertAll = useCallback(() => m.state && edit(structuredClone(m.state.edits)), [m.state, edit])
 
@@ -145,6 +178,9 @@ export const useMixer = (backend: MixerBackend) => {
     measureState,
     writing,
     exported,
+    fonts,
+    resounding,
+    setSound,
     player: player.current,
     edit,
     measure,

@@ -36,6 +36,26 @@ piece t  Little
 const open = () => createSession({ text: SCORE, name: 'little.score', piece: 't', variant: null, sounds })
 
 describe('session', () => {
+  it('renders again only the stems whose sound changed', async () => {
+    const quiet = Float32Array.from(sine, (x) => x / 4)
+    let harp = sine
+    const session = await createSession({
+      text: SCORE,
+      name: 'little.score',
+      piece: 't',
+      variant: null,
+      sounds: async () => ({ ...sounds, harp: { samples: [harp], rate, sprite: { C4: [0, 3] }, release: 0.4 } }),
+    })
+    const [before, tune] = session.stems.map((s) => s.channels)
+    harp = quiet
+    await session.resound(['harp'])
+    const [after, tuneAfter] = session.stems.map((s) => s.channels)
+    expect(session.version).toBe(2)
+    expect(tuneAfter).toBe(tune)
+    const peak = (x: Float32Array) => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0)
+    expect(peak(after[0]) / peak(before[0])).toBeCloseTo(0.25, 2)
+  })
+
   it('describes sections, stems, edits, the curve and the text', async () => {
     const s = (await open()).describe()
     expect(s.sections.map((x) => x.mark)).toEqual(['A', 'B'])
