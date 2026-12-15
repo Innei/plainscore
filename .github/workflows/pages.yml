@@ -27,13 +27,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: actions/cache@v4
         with:
-          path: packages/render/site-public/sounds
-          key: sounds-${{ hashFiles('packages/render/scripts/fetch-sounds.mjs') }}
-      - run: pnpm -C packages/render site:assets
-      - run: pnpm -C packages/render build:site
+          path: site-public/sounds
+          key: sounds-${{ hashFiles('scripts/fetch-sounds.mjs') }}
+      - run: pnpm site:assets
+      - run: pnpm build:site
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: packages/render/site
+          path: site
 
   deploy:
     needs: build

@@ -222,7 +222,7 @@ The first line is the integrated loudness of the finished piece and its true-pea
 
 ## Perform
 
-**0.2** How a pianist would play it: on by default in a `score 0.2` or later piece, used by `render(…, { perform: true })`, `plainscore-render`, `plainscore midi --perform` and players that call `perform()`. The sheet and the plain MIDI ignore it.
+**0.2** How a pianist would play it: on by default in a `score 0.2` or later piece, used by `render(…, { perform: true })`, `plainscore render`, `plainscore midi --perform` and players that call `perform()`. The sheet and the plain MIDI ignore it.
 
 ```
   perform  — or "perform off"

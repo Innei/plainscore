@@ -1,6 +1,6 @@
 # plainscore
 
-> A plain-text music score. One `.score` file reads like a composer's sketch, edits line by line, and compiles to ABC notation, MIDI and timed note events. TypeScript, no runtime dependencies.
+> A plain-text music score. One `.score` file reads like a composer's sketch, edits line by line, and compiles to ABC notation, MIDI, timed note events and mastered audio, with a local mixer page to tune it by ear. TypeScript, Node 20+. Agents: run `npx plainscore guide` first; it prints the workflow and the whole grammar.
 
 ```
 score 0.2
@@ -42,11 +42,11 @@ piece song  Evening Song
 ```
 
 - Install: `pnpm add -D plainscore` (Node 20+).
-- CLI: `plainscore check|abc|midi|events|legend <file> [--piece id] [--variant v] [--seed n] [--passes n] [--perform] [-o out.mid]`.
+- CLI: `plainscore guide`, `plainscore check|abc|midi|events|legend <file>`, `plainscore render <file> -o song.mp3` (or `.wav`, `.flac`, `.mid`), `plainscore mixer <file> --open`, `plainscore sounds`.
 - API: `render(parseScore(text, file), piece, { variant, seed })`, then `toAbc(r)` or `toMidi(r)`.
 - Staves follow `instruments`. The family (`piano harp violins violas cello bass flute oboe clarinet bassoon horn trumpet voice synth`) sets clef, MIDI program and pedal. A piano `lead` gets a Melody staff; `pizz.` gets its own staff.
 - New in 0.2: sixteenth counts, chords shorter than a bar, hairpins, rit./accel./a tempo/fermata, and a `perform` block that shapes timing and touch like a pianist.
-- New in 0.3: `pan` and `send` in the mix, a `space` (reverb) and a `master` block, and a `loudness` target per section, rendered by `plainscore-render`.
+- New in 0.3: `pan` and `send` in the mix, a `space` (reverb) and a `master` block, and a `loudness` target per section, rendered by `plainscore render`.
 - Not yet: meters other than 4/4, tuplets, ties across barlines, repeats with endings, imports, percussion.
 
 ## Docs
@@ -65,7 +65,7 @@ piece song  Evening Song
 - [plainscore](https://raw.githubusercontent.com/Innei/plainscore/main/src/index.ts): `parseScore`, `render`, `checkScore`, `layout`, `seeded`
 - [plainscore/abc](https://raw.githubusercontent.com/Innei/plainscore/main/src/abc/index.ts): `toAbc(rendering)`, ABC for abcjs 6
 - [plainscore/midi](https://raw.githubusercontent.com/Innei/plainscore/main/src/midi.ts): `toMidi(rendering)`, SMF type 1, 480 PPQ, pedal as CC64
-- [plainscore-render](https://raw.githubusercontent.com/Innei/plainscore/main/packages/render/README.md): `npx plainscore-render render song.score -o song.mp3` (or `.wav`, `.flac`, `.mid`), the `mixer` page, and presets that pick each instrument's sound from a soundfont
+- [Guide](https://raw.githubusercontent.com/Innei/plainscore/main/docs/guide.md): `npx plainscore render song.score -o song.mp3` (or `.wav`, `.flac`, `.mid`), `npx plainscore mixer song.score --open`, and presets that pick each instrument's sound; `npx plainscore guide` prints it with the grammar
 - [plainscore/legend](https://raw.githubusercontent.com/Innei/plainscore/main/src/legend.ts): `LEGEND`
 
 ## Optional

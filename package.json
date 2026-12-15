@@ -1,7 +1,7 @@
 {
   "name": "plainscore",
-  "version": "0.3.1",
-  "description": "A plain-text score format a musician can read and an AI can edit, with MIDI and ABC export.",
+  "version": "0.4.0",
+  "description": "A plain-text score format a musician can read and an AI can edit: check it, export ABC and MIDI, render mastered audio from a soundfont, and mix it in a local web page.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -15,7 +15,9 @@
     "abc",
     "midi",
     "dsl",
-    "composer"
+    "composer",
+    "soundfont",
+    "mixer"
   ],
   "type": "module",
   "packageManager": "pnpm@10.23.0",
@@ -29,22 +31,50 @@
     ".": "./dist/index.js",
     "./abc": "./dist/abc/index.js",
     "./midi": "./dist/midi.js",
-    "./legend": "./dist/legend.js"
+    "./legend": "./dist/legend.js",
+    "./render": "./dist/render/index.js",
+    "./render/live": "./dist/render/live.js",
+    "./render/node": "./dist/render/node/index.js"
   },
   "files": [
     "dist",
+    "mixer",
+    "presets",
+    "examples/*.score",
+    "docs/guide.md",
     "docs/grammar.md",
     "llms.txt"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && pnpm -C packages/render build",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p packages/render && tsc --noEmit -p packages/render/web",
+    "build": "tsc -p tsconfig.build.json && vite build --config web/vite.config.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p web",
     "test": "vitest run",
-    "prepare": "tsc -p tsconfig.build.json"
+    "prepare": "tsc -p tsconfig.build.json",
+    "prepack": "pnpm build",
+    "dev": "vite --config web/vite.config.ts",
+    "build:site": "vite build --config web/vite.config.ts --mode site",
+    "dev:site": "vite --config web/vite.config.ts --mode site",
+    "site:assets": "node scripts/fetch-sounds.mjs"
+  },
+  "dependencies": {
+    "spessasynth_core": "4.4.9"
   },
   "devDependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/ibm-plex-sans": "^5.3.0",
+    "@lobehub/fluent-emoji": "^5.0.1",
+    "@lobehub/icons": "^6.15.0",
+    "@lobehub/ui": "6.15.2",
     "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "lucide-react": "^1.71.0",
+    "motion": "^14.12.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "typescript": "5.9.3",
+    "vite": "8.3.7",
     "vitest": "3.2.4"
   }
 }

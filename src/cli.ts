@@ -4,32 +4,30 @@ import { basename } from 'node:path'
 import { parseArgs } from 'node:util'
 import { toAbc } from './abc/index.ts'
 import { checkScore } from './expand.ts'
+import { guide } from './guide.ts'
 import { LEGEND } from './legend.ts'
 import { toMidi } from './midi.ts'
 import { DEFAULT_SEED, render } from './render.ts'
 
 const USAGE = `usage:
+  plainscore guide                  how to write a score, render it and open the mixer; agents start here
   plainscore check <file>
+  plainscore render <file> -o out.mp3|.wav|.flac|.mid [--preset p] [--piece id] [--variant v] [--seed n] [--passes n] [--loop] [--stems]
+  plainscore mixer <file> [--open] [--preset p] [--piece id] [--variant v] [--port 4747] [-o out/name]
+  plainscore sounds [<file>] [--preset p]   |   sounds fetch [--preset p]   |   sounds programs <soundfont> [--preset p]
   plainscore events <file> [--piece id] [--variant v] [--seed n] [--passes n] [--perform]
   plainscore abc <file> [--piece id] [--variant v]
   plainscore midi <file> [--piece id] [--variant v] [--seed n] [--passes n] [--perform] -o out.mid
-  plainscore legend
-  plainscore render | mixer | sounds …    with plainscore-render installed`
+  plainscore legend`
 
-const RENDERER = 'plainscore-render/node'
-
-const forward = async (args: string[]) => {
-  let renderer: { main: (argv: string[]) => Promise<unknown> }
-  try {
-    renderer = await import(RENDERER)
-  } catch {
-    throw new Error(`${args[0]} needs plainscore-render; install it next to plainscore`)
-  }
-  await renderer.main(args)
-}
+const RENDER_COMMANDS = ['render', 'mixer', 'sounds']
 
 const main = async () => {
-  if (['render', 'mixer', 'sounds'].includes(process.argv[2])) return forward(process.argv.slice(2))
+  if (RENDER_COMMANDS.includes(process.argv[2])) {
+    const { main: run } = await import('./render/node/cli.ts')
+    return void (await run(process.argv.slice(2)))
+  }
+  if (process.argv[2] === 'guide') return void process.stdout.write(guide())
   const { positionals, values } = parseArgs({
     allowPositionals: true,
     options: {

@@ -1,5 +1,2 @@
-packages:
-  - packages/*
-
 overrides:
   stb-vorbis: 0.0.7
